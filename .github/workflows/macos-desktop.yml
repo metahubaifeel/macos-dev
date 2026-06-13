@@ -1,0 +1,35 @@
+name: macOS Desktop
+on:
+  workflow_dispatch:
+
+jobs:
+  desktop:
+    runs-on: macos-15
+    timeout-minutes: 360
+
+    steps:
+      - name: Setup tmate
+        run: |
+          brew install tmate
+          sudo /System/Library/CoreServices/RemoteManagement/ARDAgent.app/Contents/Resources/kickstart \
+            -activate -configure -access -on \
+            -clientopts -setvnclegacy -vnclegacy yes \
+            -clientopts -setvncpw -vncpw alpine \
+            -restart -agent -privs -all
+
+      - name: Start tmate session
+        run: |
+          tmate -S /tmp/tmate.sock new-session -d
+          tmate -S /tmp/tmate.sock wait tmate-ready
+          echo "========================================="
+          tmate -S /tmp/tmate.sock display -p '#{tmate_ssh}'
+          tmate -S /tmp/tmate.sock display -p '#{tmate_web}'
+          echo "========================================="
+          echo "VNC password: alpine"
+
+      - name: Keep alive
+        run: |
+          while true; do
+            sleep 60
+            echo "alive $(date)"
+          done

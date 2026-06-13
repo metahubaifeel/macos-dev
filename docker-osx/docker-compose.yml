@@ -1,0 +1,31 @@
+# Docker-OSX for AMD Ryzen (Ubuntu 24.04)
+# 启动: docker compose up -d
+# VNC 连接: vncviewer localhost:5900  (或 macOS 屏幕共享 app)
+# SSH 连接: ssh user@localhost -p 50922  (密码: alpine)
+
+services:
+  macos:
+    image: sickcodes/docker-osx:latest
+    container_name: macos-dev
+    devices:
+      - /dev/kvm              # KVM 硬件加速 (AMD svm)
+      - /dev/net/tun:/dev/net/tun  # 网络
+    ports:
+      - "50922:10022"        # SSH (宿主机:容器)
+      - "5900:5900"          # VNC 桌面
+    volumes:
+      - ../shared:/mnt/shared:rw   # 共享目录 — Xcode 项目放这里
+    environment:
+      - DISPLAY=${DISPLAY:-:0.0}
+      - GENERATE_UNIQUE=true          # 每次生成唯一序列号
+      - GENERATE_SPECIFIC=true
+      - RAM=12                        # 给 macOS 12GB
+      - CPU=AMD Ryzen 7 8845H
+      - CPU_CORES=6                   # 分 6 核给 macOS
+      - WIDTH=1920
+      - HEIGHT=1080
+      - BOOTDISK=80G                  # 系统盘 80GB
+      - EXTRA=-cpu host,kvm=on,+invtsc,vmware-cpuid-freq=on,+ssse3,+sse4.2,+popcnt,+avx,+aes,+xsave,+xsaveopt,check
+      - INTERNAL_SSH=true
+    privileged: true
+    restart: unless-stopped

@@ -1,0 +1,58 @@
+# iOS CI/CD — GitHub Actions (macOS 真机)
+# 本地开发用 Docker-OSX，构建/签名/发布走这条流水线
+name: iOS Build & Test
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: macos-15    # macOS Sequoia, Xcode 16
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_16.app
+
+      - name: Show SDK
+        run: xcodebuild -showsdks
+
+      - name: Build (Simulator)
+        run: |
+          xcodebuild \
+            -project projects/*.xcodeproj \
+            -scheme Release \
+            -sdk iphonesimulator \
+            -destination 'platform=iOS Simulator,name=iPhone 16 Pro' \
+            -configuration Debug \
+            build \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO
+
+      - name: Run Tests
+        run: |
+          xcodebuild \
+            -project projects/*.xcodeproj \
+            -scheme Release \
+            -sdk iphonesimulator \
+            -destination 'platform=iOS Simulator,name=iPhone 16 Pro' \
+            test \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO
+
+      - name: Archive (.ipa)
+        if: github.ref == 'refs/heads/main'
+        run: |
+          xcodebuild \
+            -project projects/*.xcodeproj \
+            -scheme Release \
+            -sdk iphoneos \
+            archive \
+            -archivePath ./build/App.xcarchive \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO
